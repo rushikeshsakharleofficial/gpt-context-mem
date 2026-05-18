@@ -91,6 +91,13 @@ export interface UserPromptRow {
   created_at: number;
 }
 
+export interface ProjectRow {
+  cwd: string;
+  first_seen: number;
+  last_seen: number;
+  display_name: string | null;
+}
+
 // ---------------------------------------------------------------------------
 // Statement cache — prepared once per DB instance
 // ---------------------------------------------------------------------------
@@ -99,6 +106,7 @@ let _cachedDb: Database.Database | null = null;
 
 const stmts: {
   upsertProject?: Database.Statement;
+  getProject?: Database.Statement;
   insertSession?: Database.Statement;
   getOpenSessions?: Database.Statement;
   updateSessionStatus?: Database.Statement;
@@ -110,8 +118,6 @@ const stmts: {
   upsertSummary?: Database.Statement;
   getLatestSummary?: Database.Statement;
   enqueuePendingMessage?: Database.Statement;
-  claimPendingMessagesUpdate?: Database.Statement;
-  claimPendingMessagesSelect?: Database.Statement;
   deletePendingMessage?: Database.Statement;
   countUnclaimed?: Database.Statement;
   insertUserPrompt?: Database.Statement;
@@ -145,6 +151,15 @@ export function upsertProject(cwd: string): void {
      VALUES (?, ?, ?)
      ON CONFLICT(cwd) DO UPDATE SET last_seen = excluded.last_seen`
   ).run(cwd, now, now);
+}
+
+export function getProject(cwd: string): ProjectRow | null {
+  return (
+    prepare(
+      'getProject',
+      `SELECT * FROM projects WHERE cwd = ?`
+    ).get(cwd) as ProjectRow | undefined
+  ) ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -201,7 +216,7 @@ export function incrementPromptCount(id: string): void {
 // Observations
 // ---------------------------------------------------------------------------
 
-export function insertObservation(obs: InsertObservation): number | bigint {
+export function insertObservation(obs: InsertObservation): { inserted: boolean; id: number | bigint } {
   const db = getDb();
   const result = prepare(
     'insertObservation',
@@ -224,9 +239,13 @@ export function insertObservation(obs: InsertObservation): number | bigint {
     obs.created_at
   );
 
+  if (result.changes === 0) {
+    return { inserted: false, id: 0 };
+  }
+
   // Keep FTS index in sync (content table requires manual population)
   const rowid = result.lastInsertRowid;
-  if (result.changes > 0 && rowid) {
+  if (rowid) {
     db.prepare(
       `INSERT INTO observations_fts(rowid, title, subtitle, narrative, concepts)
        VALUES (?, ?, ?, ?, ?)`
@@ -239,7 +258,7 @@ export function insertObservation(obs: InsertObservation): number | bigint {
     );
   }
 
-  return rowid;
+  return { inserted: true, id: rowid };
 }
 
 export function getRecentObservations(cwd: string, limit: number): ObservationRow[] {
@@ -289,11 +308,7 @@ export function getLatestSummary(cwd: string): SummaryRow | null {
   return (
     prepare(
       'getLatestSummary',
-      `SELECT ss.* FROM session_summaries ss
-       JOIN sdk_sessions s ON s.id = ss.session_id
-       WHERE ss.cwd = ?
-       ORDER BY ss.created_at DESC
-       LIMIT 1`
+      `SELECT * FROM session_summaries WHERE cwd = ? ORDER BY created_at DESC LIMIT 1`
     ).get(cwd) as SummaryRow | undefined
   ) ?? null;
 }
@@ -321,34 +336,18 @@ export function claimPendingMessages(
   limit: number
 ): PendingMessageRow[] {
   const db = getDb();
-  const now = Date.now();
-
-  // First select unclaimed IDs
-  const rows = db
-    .prepare(
-      `SELECT id FROM pending_messages
-       WHERE session_id = ? AND claimed_by IS NULL
-       ORDER BY created_at ASC
-       LIMIT ?`
-    )
-    .all(sessionId, limit) as { id: number }[];
-
-  if (rows.length === 0) return [];
-
-  const ids = rows.map((r) => r.id);
-  const placeholders = ids.map(() => '?').join(', ');
-
-  db.prepare(
-    `UPDATE pending_messages
-     SET claimed_by = ?, claimed_at = ?
-     WHERE id IN (${placeholders})`
-  ).run(workerPid, now, ...ids);
-
-  return db
-    .prepare(
-      `SELECT * FROM pending_messages WHERE id IN (${placeholders})`
-    )
-    .all(...ids) as PendingMessageRow[];
+  const claim = db.transaction(() => {
+    const rows = db.prepare(
+      'SELECT * FROM pending_messages WHERE claimed_by IS NULL AND session_id = ? ORDER BY created_at LIMIT ?'
+    ).all(sessionId, limit) as PendingMessageRow[];
+    const now = Date.now();
+    const update = db.prepare('UPDATE pending_messages SET claimed_by = ?, claimed_at = ? WHERE id = ?');
+    for (const row of rows) {
+      update.run(workerPid, now, row.id);
+    }
+    return rows;
+  });
+  return claim() as PendingMessageRow[];
 }
 
 export function deletePendingMessage(id: number): void {

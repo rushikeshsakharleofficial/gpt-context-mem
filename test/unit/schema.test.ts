@@ -102,7 +102,7 @@ describe('basic round-trip', () => {
     upsertProject(cwd);
     insertSession(sessionId, cwd, 'gpt-4o', null);
 
-    const obsId = insertObservation({
+    const obsResult = insertObservation({
       session_id: sessionId,
       cwd,
       type: 'tool_call',
@@ -117,8 +117,9 @@ describe('basic round-trip', () => {
       created_at: Date.now(),
     });
 
-    expect(typeof obsId === 'number' || typeof obsId === 'bigint').toBe(true);
-    expect(Number(obsId)).toBeGreaterThan(0);
+    expect(obsResult.inserted).toBe(true);
+    expect(typeof obsResult.id === 'number' || typeof obsResult.id === 'bigint').toBe(true);
+    expect(Number(obsResult.id)).toBeGreaterThan(0);
 
     const rows = getRecentObservations(cwd, 10);
     expect(rows).toHaveLength(1);
