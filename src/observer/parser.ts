@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { VALID_TYPES } from './prompts.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -27,12 +28,6 @@ export interface ParsedSummary {
   files_read: string[];
   files_modified: string[];
 }
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const VALID_TYPES = ['code', 'debug', 'research', 'config', 'test', 'refactor', 'other'] as const;
 
 // ---------------------------------------------------------------------------
 // Zod schemas
@@ -168,7 +163,7 @@ export function parseSummary(xml: string): ParsedSummary {
   }
 
   const summary = parsed['summary'];
-  if (!summary || typeof summary !== 'object') {
+  if (summary === undefined || summary === null) {
     throw new Error('Invalid summary XML: missing <summary> root element');
   }
 

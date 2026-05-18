@@ -14,7 +14,7 @@ export interface SessionContext {
   observation_titles: string[]; // titles of observations already recorded this session
 }
 
-const VALID_TYPES = ['code', 'debug', 'research', 'config', 'test', 'refactor', 'other'] as const;
+export const VALID_TYPES = ['code', 'debug', 'research', 'config', 'test', 'refactor', 'other'] as const;
 
 export function buildObservationPrompt(batch: RawToolRecord[]): string {
   const batchJson = JSON.stringify(batch, null, 2);
