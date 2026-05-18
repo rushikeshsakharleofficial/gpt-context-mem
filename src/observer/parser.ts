@@ -163,7 +163,7 @@ export function parseSummary(xml: string): ParsedSummary {
   }
 
   const summary = parsed['summary'];
-  if (summary === undefined || summary === null) {
+  if (typeof summary !== 'object' || summary === null) {
     throw new Error('Invalid summary XML: missing <summary> root element');
   }
 
