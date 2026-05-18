@@ -7,7 +7,7 @@
   "bin": { "gpt-context-mem": "./dist/cli/index.js" },
   "main": "./dist/cli/index.js",
   "scripts": {
-    "build": "tsc --project tsconfig.json",
+    "build": "tsc --project tsconfig.json && cp src/storage/schema.sql dist/storage/schema.sql",
     "dev": "tsx watch src/cli/index.ts",
     "test": "vitest run",
     "test:unit": "vitest run test/unit",
