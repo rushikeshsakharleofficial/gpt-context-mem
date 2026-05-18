@@ -31,6 +31,7 @@ interface SummarizePayload {
   session_id: string;
   cwd: string;
   last_assistant_message: string;
+  transcript_path?: string | null;
 }
 
 type PendingPayload = ObservationPayload | SummarizePayload;
@@ -68,25 +69,12 @@ export class SessionQueueProcessor {
 
   private getProvider(): OpenAIProvider | null {
     if (this.provider) return this.provider;
-
-    const hasKey =
-      process.env.OPENAI_API_KEY ||
-      // Check the .env file path indirectly — OpenAIProvider handles that internally
-      false;
-
-    if (!hasKey) {
-      // OpenAIProvider also checks the .env file, so attempt construction
-    }
-
     try {
       const config = loadConfig();
-      this.provider = new OpenAIProvider({
-        model: config.observer.model,
-        max_tokens: config.observer.max_tokens,
-      });
+      this.provider = new OpenAIProvider({ model: config.observer.model, max_tokens: config.observer.max_tokens });
       return this.provider;
-    } catch (err) {
-      logger.warn({ err }, 'OpenAI provider unavailable — skipping LLM processing');
+    } catch {
+      logger.warn('OPENAI_API_KEY not set — skipping LLM observation processing');
       return null;
     }
   }
