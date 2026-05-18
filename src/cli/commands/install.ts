@@ -167,6 +167,7 @@ export async function run(): Promise<void> {
   if (apiKey) {
     mkdirSync(paths.dataHome, { recursive: true });
     writeFileSync(paths.env, `OPENAI_API_KEY=${apiKey}\n`, 'utf8');
+    chmodSync(paths.env, 0o600);
     console.log(pc.green(`✓ API key saved to ${paths.env}`));
   } else {
     console.log(pc.yellow('⚠ OPENAI_API_KEY not set — observer features will be disabled'));

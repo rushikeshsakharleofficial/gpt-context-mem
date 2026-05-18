@@ -19,9 +19,12 @@ export class OpenAIProvider {
     if (!apiKey && existsSync(paths.env)) {
       const envContent = readFileSync(paths.env, 'utf8');
       for (const line of envContent.split('\n')) {
-        const [k, ...v] = line.split('=');
-        if (k?.trim() === 'OPENAI_API_KEY') {
-          apiKey = v.join('=').trim();
+        const eqIdx = line.indexOf('=');
+        if (eqIdx === -1) continue;
+        const k = line.slice(0, eqIdx).trim();
+        const v = line.slice(eqIdx + 1).trim();
+        if (k === 'OPENAI_API_KEY') {
+          apiKey = v;
           break;
         }
       }
