@@ -42,22 +42,25 @@ export async function run(args: string[]): Promise<void> {
     .get(project) as { n: number };
   const observationCount = countRow.n;
 
-  db.prepare('DELETE FROM observations WHERE cwd = ?').run(project);
+  const deleteAll = getDb().transaction(() => {
+    db.prepare('DELETE FROM observations WHERE cwd = ?').run(project);
 
-  // Also clean up FTS index (content table — delete orphaned entries)
-  try {
-    db.prepare(
-      `DELETE FROM observations_fts WHERE rowid NOT IN (SELECT id FROM observations)`
-    ).run();
-  } catch {
-    // ignore FTS cleanup errors
-  }
+    // Also clean up FTS index (content table — delete orphaned entries)
+    try {
+      db.prepare(
+        `DELETE FROM observations_fts WHERE rowid NOT IN (SELECT id FROM observations)`
+      ).run();
+    } catch {
+      // ignore FTS cleanup errors
+    }
 
-  db.prepare('DELETE FROM sdk_sessions WHERE cwd = ?').run(project);
-  db.prepare('DELETE FROM session_summaries WHERE cwd = ?').run(project);
-  db.prepare('DELETE FROM user_prompts WHERE cwd = ?').run(project);
-  db.prepare('DELETE FROM pending_messages WHERE cwd = ?').run(project);
-  db.prepare('DELETE FROM projects WHERE cwd = ?').run(project);
+    db.prepare('DELETE FROM sdk_sessions WHERE cwd = ?').run(project);
+    db.prepare('DELETE FROM session_summaries WHERE cwd = ?').run(project);
+    db.prepare('DELETE FROM user_prompts WHERE cwd = ?').run(project);
+    db.prepare('DELETE FROM pending_messages WHERE cwd = ?').run(project);
+    db.prepare('DELETE FROM projects WHERE cwd = ?').run(project);
+  });
+  deleteAll();
 
   closeDb();
 

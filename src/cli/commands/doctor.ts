@@ -134,7 +134,7 @@ export async function run(): Promise<void> {
     detail: workerStatus.running
       ? `running (pid ${workerStatus.pid})`
       : 'not running',
-    critical: true,
+    critical: false,
   });
 
   // Print report

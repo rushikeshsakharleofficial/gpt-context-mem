@@ -128,14 +128,24 @@ export async function run(): Promise<void> {
   for (const { file, event } of hookEvents) {
     const scriptPath = `${codexPaths.hooksDir}/${file}`;
     const scriptContent = `#!/usr/bin/env bash\nexec node "${cliPath}" hook ${event}\n`;
-    writeFileSync(scriptPath, scriptContent, 'utf8');
-    chmodSync(scriptPath, 0o755);
+    try {
+      writeFileSync(scriptPath, scriptContent, 'utf8');
+      chmodSync(scriptPath, 0o755);
+    } catch (err) {
+      console.error(pc.red(`Failed to write hook script ${scriptPath}: ${err instanceof Error ? err.message : String(err)}`));
+      process.exit(1);
+    }
   }
   console.log(pc.green(`✓ hook scripts written to ${codexPaths.hooksDir}`));
 
   // 5. Patch ~/.codex/config.toml
   const hooksBlock = buildHooksBlock(codexPaths.hooksDir);
-  patchToml(codexPaths.configToml, hooksBlock);
+  try {
+    patchToml(codexPaths.configToml, hooksBlock);
+  } catch (err) {
+    console.error(pc.red(`Failed to patch ${codexPaths.configToml}: ${err instanceof Error ? err.message : String(err)}`));
+    process.exit(1);
+  }
   console.log(pc.green(`✓ patched ${codexPaths.configToml}`));
 
   // 6. Verify OPENAI_API_KEY
