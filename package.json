@@ -1,0 +1,38 @@
+{
+  "name": "gpt-context-mem",
+  "version": "0.1.0",
+  "description": "Persistent memory for OpenAI Codex CLI — hooks session lifecycle to compress tool activity into structured observations and replays them as context on every new session",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "gpt-context-mem": "./dist/cli/index.js" },
+  "main": "./dist/cli/index.js",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "dev": "tsx watch src/cli/index.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run test/unit",
+    "test:e2e": "vitest run test/e2e",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.10.0",
+    "@iarna/toml": "^2.2.5",
+    "better-sqlite3": "^11.0.0",
+    "express": "^5.0.0",
+    "fast-xml-parser": "^4.4.0",
+    "js-tiktoken": "^1.0.15",
+    "openai": "^4.90.0",
+    "picocolors": "^1.1.0",
+    "pino": "^9.5.0",
+    "pino-pretty": "^13.0.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
