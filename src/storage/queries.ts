@@ -365,6 +365,14 @@ export function countUnclaimed(): number {
   return row.n;
 }
 
+export function getSessionsWithPendingMessages(): string[] {
+  const db = getDb();
+  const rows = db.prepare(
+    `SELECT DISTINCT session_id FROM pending_messages WHERE claimed_by IS NULL ORDER BY created_at`
+  ).all() as Array<{ session_id: string }>;
+  return rows.map((r) => r.session_id);
+}
+
 // ---------------------------------------------------------------------------
 // User prompts
 // ---------------------------------------------------------------------------

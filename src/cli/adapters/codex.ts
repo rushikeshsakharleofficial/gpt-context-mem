@@ -24,6 +24,12 @@ export interface CodexHookOutput {
   suppressOutput?: boolean;
 }
 
+export interface HandlerOutput {
+  continue: boolean;
+  systemMessage?: string;
+  suppressOutput?: boolean;
+}
+
 // ---------------------------------------------------------------------------
 // Event name mapping
 // ---------------------------------------------------------------------------
